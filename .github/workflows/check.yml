@@ -1,0 +1,37 @@
+# Checks each file a pull request adds or changes under templates/ against
+# the author's repository it names; see .github/check/check.mjs. It runs on
+# every pull request, so it can be a required check.
+#
+# pull_request_target runs this workflow and the script from main, so a pull
+# request can't change what checks it. The job reads the pull request and the
+# author's repository only as data, never runs code from either, and its token
+# can only read.
+name: Registry
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The entries each template was listed with are in main's history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+        working-directory: .github/check
+      - run: node .github/check/check.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
