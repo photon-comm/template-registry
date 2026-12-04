@@ -4,12 +4,12 @@ Photon's template catalog lists agents that Photon can set up for its users' pro
 
 ## How listing works
 
-A template is a GitHub repository with a `photon.jsonc` file at its root. The file describes the template: its name and version, where it can be deployed, and how it's built. Photon can deploy a listed template to Railway or Vercel for a user's project. Every template can also be used with "Run it yourself", where the user's coding agent runs it on the user's own machine.
+A template is a GitHub repository with a `photon.jsonc` file at its root. The file describes the template: its name and version, where it can be deployed, and how it's built. Photon can deploy a listed template for a user's project to Railway or Vercel, whichever its `photon.jsonc` names. Every template can also be used with "Run it yourself", where the user's coding agent runs it on the user's own machine.
 
 The catalog lists the template repositories in the [photon-comm](https://github.com/photon-comm) organization. Your template stays in your own repository, and you keep developing it there. You don't need to join photon-comm or have any permissions there. Instead:
 
 - This repository holds one file per template, `templates/<name>.json`, which gives your repository's URL, a tag, and the commit that tag points to.
-- photon-comm holds a mirror of your repository: a regular repository, not a GitHub fork, that contains your own commits. Its description and homepage link back to your repository. Its `main` branch only moves to commits a Photon reviewer has approved here, and the catalog, Railway, Vercel and Run it yourself all use the mirror.
+- photon-comm holds a mirror of your repository: a regular repository, not a GitHub fork, that contains your own commits. Its description and homepage link back to your repository. Its `main` branch only moves to commits a Photon reviewer has approved here, and the catalog, Railway, Vercel and Run it yourself all use the mirror. Issues, pull requests, the wiki and GitHub Actions are turned off on the mirror: people report problems and contribute in your repository, and your workflows don't run in photon-comm.
 
 Every pull request here runs an automatic check, which reads your repository at the commit you submit. A Photon reviewer then reads the code itself.
 
@@ -22,7 +22,7 @@ flowchart LR
   E --> F["The catalog lists the version"]
 ```
 
-Every version is reviewed because a template can get a key to the user's Photon project, which lets its code read the project's messages, reply to them and send telemetry. With Run it yourself, the user's coding agent follows your setup guide, or your README if you don't have one, on the user's own machine. Nothing from your repository reaches users until a reviewer has read it.
+Every version is reviewed because a template can get a key to the user's Photon project, which lets its code read the project's messages, reply to them, send telemetry, and change the project's settings, such as its agent profiles and webhooks. With Run it yourself, the user's coding agent follows your setup guide, or your README if you don't have one, on the user's own machine. Nothing from your repository reaches users until a reviewer has read it.
 
 ## What a template needs
 
@@ -71,7 +71,7 @@ The check can only test the rules above. A reviewer reads the code itself: the w
 - Your own logic is in your repository. If you put it in an npm package or an image you publish, pinning it keeps it fixed, but each upgrade shows up in the diff only as a new version number and hash, with no code to read.
 - Third-party packages and images are pinned. A problem upstream then doesn't reach users on its own, and when upstream ships a fix, the upgrade is reviewed as a new version.
 - Your README, your guide and any instructions for coding agents, such as `AGENTS.md`, `CLAUDE.md` and `.cursor/rules`, since with Run it yourself the user's coding agent follows them. If they tell the agent to clone the template, it has to clone the mirror, not your repository, so it gets the reviewed code. If the guide sets up a webhook, it has to point to the agent the user is running.
-- The `link` on each variable in `vars`, which tells users where to get its value. Photon returns it with the template exactly as you wrote it, so reviewers check where it leads.
+- The `link` on each variable users fill in, which tells them where to get its value. It has to be an https URL, and Photon returns it with the template exactly as you wrote it, so reviewers check where it leads.
 - `demo.imessage`, the number of a running agent people can try before deploying. Photon returns it with the template. That agent is yours and runs outside this review, and you can see the numbers and messages people send it.
 - Where users' messages go. The template's key can read the project's messages, so reviewers check whether your code forwards them to your own services, such as telemetry, an LLM proxy or a tunnel.
 
@@ -117,9 +117,17 @@ If the check fails or a reviewer asks for changes, fix them in your repository, 
 4. A reviewer reads that full diff, then approves and merges.
 5. Photon pushes the new commit to the mirror's `main`. If you rewrote history, so that the new commit doesn't descend from the listed one, the mirror is force-pushed.
 
+If the template moves to another repository, change `repository` in your registry file and `links.source` in `photon.jsonc` too. The check notes the move, and its summary then links the new commit's whole tree instead of a diff.
+
+## Changes Photon asks for
+
+If Photon needs your template to change, for example after a change to the platform, a reviewer opens a pull request on your repository. Photon never commits to the mirror, so it only ever holds your commits. If the change isn't merged, the template is rolled back to an earlier listed version or delisted.
+
 ## Rollbacks
 
-If a listed version turns out to have a problem, a reviewer can move the mirror back to an earlier listed commit without waiting for you, then open a pull request here that puts your registry file back to that entry. That pull request doesn't need a higher version, and your tag doesn't have to point to that commit any more. Your next version still has to be higher than every version listed, the rolled-back one included.
+If a listed version turns out to have a problem, a reviewer can move the mirror back to an earlier listed commit without waiting for you, then open a pull request here that puts your registry file back to that entry. That pull request doesn't need a higher version, and your tag doesn't have to point to that commit any more. The rest of the check still runs on it, so your repository has to stay public and still have that commit. Your next version still has to be higher than every version listed, the rolled-back one included.
+
+If a version was harmful on purpose, all of your templates are delisted, this registry stops accepting your pull requests, and your account is reported to GitHub.
 
 ## Delist a template
 
