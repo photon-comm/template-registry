@@ -319,7 +319,7 @@ Stream delivery, for Railway: the agent keeps a connection to Photon open, so it
 
 ### Bindings
 
-`bindings` gives your code values Photon provides, under the environment variable names it already reads. Photon writes them before the agent runs: as variables on the Railway service, or as encrypted environment variables on the Vercel project, in the environments `hosts.vercel.environments` names.
+`bindings` gives your code values Photon provides, under the environment variable names it already reads. Photon writes them before the agent runs: as variables on the Railway service, or as environment variables on the Vercel project, in the environments `hosts.vercel.environments` names. On Vercel, `photon.project.secret` and `photon.webhook.secret` are sensitive variables, whose values nobody can read back, and the others are encrypted.
 
 Write a binding as the name of its source, or as an object with `from` and `format`:
 
@@ -397,7 +397,7 @@ Write a binding as the name of its source, or as an object with `from` and `form
 When Photon asks for the values depends on where the agent runs:
 
 - **Railway**: on the New project page, before the deploy starts. Photon checks the values, then writes them to the Railway service along with the bindings.
-- **Vercel**: once Vercel has made the project and before it builds. The browser comes back to the New project page, which asks for them. Photon checks the values, writes them to the Vercel project's environments in `hosts.vercel.environments`, and sends the browser back to Vercel, which then builds with them. The user has an hour from when Photon set the project up. After that, the deploy stops, and they have to start a new one. Once they've given the values, Vercel has another hour to start building, or the deploy fails and the user can retry it.
+- **Vercel**: once Vercel has made the project and before it builds. The browser comes back to the New project page, which asks for them. Photon checks the values, writes them to the Vercel project's environments in `hosts.vercel.environments`, and sends the browser back to Vercel, which then builds with them. The user has an hour from when Photon set the project up. After that, the deploy stops, and they have to start a new one. Once they've given the values, Vercel has another hour to start building, or the deploy fails and the user can retry it. A `secret`, generated ones included, is a sensitive variable there, whose value nobody can read back.
 - **Run it yourself**: the New project page shows the fields that aren't secrets, and the user has to fill in the required ones before going on. Its instructions for the coding agent include the values typed into them, and leave the secrets for the user to fill in. Generated variables aren't part of these instructions, so your guide should say how to fill them in.
 
 On Railway and Vercel, Photon passes the values straight to the host and never stores them. A deploy takes at most 32 values, each up to 4,096 characters.
