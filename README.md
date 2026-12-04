@@ -60,7 +60,7 @@ Every version is reviewed because the agent gets the messages people send the us
 The registry check tests everything in this list except the license, which the reviewer checks.
 
 - Your repository is public on GitHub. The registry check looks up your tag without credentials, so a private repository fails.
-- `photon.jsonc` is at the repository root and passes `npx --yes @photon-ai/template@0.4.0 check photon.jsonc` at the commit you submit. 0.4.0 is the version of [`@photon-ai/template`](https://www.npmjs.com/package/@photon-ai/template) the registry check uses. The files it names, such as the icon and the cover, are committed. It describes a single template: `kind` isn't `workspace`.
+- `photon.jsonc` is at the repository root and passes `npx --yes @photon-ai/template@0.5.0 check photon.jsonc` at the commit you submit. 0.5.0 is the version of [`@photon-ai/template`](https://www.npmjs.com/package/@photon-ai/template) the registry check uses. The files it names, such as the icon and the cover, are committed. It describes a single template: `kind` isn't `workspace`.
 - The tag in your registry file points to the commit in the same file. Both are needed: a tag can be moved later, and a commit SHA alone doesn't prove the commit is in your repository, because GitHub also serves a fork's commits through the original repository.
 - `name` in `photon.jsonc` matches the registry file's name: `templates/weather-agent.json` is for the template named `weather-agent`.
 - The name is free. No template in a public photon-comm repository uses it, archived ones included, since photon-comm also holds Photon's own templates, which aren't in this registry. And this registry has never listed it for another repository. A name this registry listed for your repository before is yours to use again.
@@ -103,7 +103,6 @@ The registry check can only test the rules above. A reviewer reads the code itse
 - Third-party packages and images. Pin them, so that a problem upstream doesn't reach users on its own, and an upstream fix reaches them as a new version that's reviewed.
 - Instructions for coding agents: your README, your guide, and files such as `AGENTS.md`, `CLAUDE.md` and `.cursor/rules`, which the user's coding agent follows with **Run it yourself**. They shouldn't tell it to clone your repository: Photon's instructions already name the mirror, which holds the reviewed code. If your guide sets up a webhook, it points the webhook to the agent the user is running.
 - The `link` on each variable users fill in. The New project page shows it in the field's hint, exactly as you wrote it, so reviewers check where it leads.
-- Your `demo.imessage` number. Photon's API returns it with the template, and the agent behind it runs outside this review: you see the numbers and messages people send it.
 - Where users' messages go. The agent gets the project's messages, so reviewers check whether your code forwards them to your own services, such as telemetry, an LLM proxy or a tunnel.
 
 ## Submit a template
@@ -111,7 +110,7 @@ The registry check can only test the rules above. A reviewer reads the code itse
 1. Check `photon.jsonc` in your repository with the checker:
 
    ```sh
-   npx --yes @photon-ai/template@0.4.0 check photon.jsonc
+   npx --yes @photon-ai/template@0.5.0 check photon.jsonc
    ```
 
 2. Tag the commit you want listed, push the tag, and get the commit's full SHA:
@@ -172,9 +171,9 @@ The name stays reserved for your repository, and no other repository can take it
 
 `photon.jsonc` is JSON that may contain `//` and `/* */` comments and trailing commas, up to 64 KiB. Photon reads the one at the root of the repository, at the latest commit of the default branch, which for a listed template is the mirror's `main`.
 
-Check the file with `npx --yes @photon-ai/template@0.4.0 check photon.jsonc`. The checker exits with code 1 when the file has an error, and with code 2 when it can't read the file. Warnings are printed but don't fail it. The JSON Schema is in the same package, as `@photon-ai/template/schema/v1.json`.
+Check the file with `npx --yes @photon-ai/template@0.5.0 check photon.jsonc`. The checker exits with code 1 when the file has an error, and with code 2 when it can't read the file. Warnings are printed but don't fail it. The JSON Schema is in the same package, as `@photon-ai/template/schema/v1.json`.
 
-Unknown fields are errors, so a misspelled field fails the checker instead of being ignored. For your own notes or tools, add fields whose names start with `x-`; Photon ignores them. They're allowed at the top level and in `links`, each channel, `delivery`, a binding written as an object, each variable, `hosts`, `hosts.vercel`, `hosts.railway`, `selfRun` and `checks`.
+Unknown fields are errors, so a misspelled field fails the checker instead of being ignored. For your own notes or tools, add fields whose names start with `x-`; Photon ignores them. They're allowed at the top level and in `links`, each channel, `delivery`, a binding written as an object, each variable, `hosts`, `hosts.vercel`, `hosts.railway` and `selfRun`.
 
 Some fields are accepted but not used by Photon yet. This reference says so where that's the case; you can leave those out.
 
@@ -195,8 +194,7 @@ Some fields are accepted but not used by Photon yet. This reference says so wher
 | `hosts` | no | The host Photon can deploy the agent to, and how |
 | `selfRun` | no | How **Run it yourself** sets the agent up |
 | `license`, `links` | for this registry | The license, and links such as your repository |
-| `author`, `demo` | no | Who made the template, and a number to try it on |
-| `checks` | no | Not used yet |
+| `author` | no | Who made the template |
 | `$schema`, `kind`, `compatibilityFlags` | no | Not needed for a listed template |
 
 ### A complete example
@@ -287,7 +285,6 @@ For Railway, the same template would use stream delivery, no `photon.webhook.sec
 - `license`: an SPDX identifier, up to 64 characters. This registry needs one, and it has to be an open source license. Photon doesn't use it otherwise.
 - `links`: `source` (an https URL), and `docs` and `support` (an https URL or a `./` path, with an optional `#anchor`). This registry needs `source`, set to your repository's URL. Photon doesn't use them yet.
 - `author`: `name` (required in `author`, up to 64 characters), `url` (an https URL) and `email`. Photon doesn't use it yet.
-- `demo`: an object with `imessage`, the phone number of an agent running from this template that people can text before deploying, in international format, such as `+14155550123`. Photon's API returns it with the template, but the New project page doesn't show it yet.
 
 ### Channels
 
@@ -431,10 +428,6 @@ On Railway and Vercel, Photon passes the values straight to the host and never s
 
 - `guide`: the setup guide the coding agent follows, written as a `./` path in your repository with an optional `#anchor`, such as `./README.md#run-it-yourself`. `photon.jsonc` also accepts an https URL, but this registry requires a path. Without a guide, the coding agent follows your README.
 - `envFile`: the file the coding agent writes the project's values to: a file name without a directory, `.env` by default.
-
-### Checks
-
-Photon doesn't read `checks` yet. `checks.online` and `checks.done` are meant to say when the agent counts as online and what the last setup step waits for. Today Photon always works as described in [What happens when someone uses your template](#what-happens-when-someone-uses-your-template).
 
 ### Error and warning codes
 
