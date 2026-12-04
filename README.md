@@ -398,7 +398,7 @@ When Photon asks for the values depends on where the agent runs:
 
 - **Railway**: on the New project page, before the deploy starts. Photon checks the values, then writes them to the Railway service along with the bindings.
 - **Vercel**: once Vercel has made the project and before it builds. The browser comes back to the New project page, which asks for them. Photon checks the values, writes them to the Vercel project's environments in `hosts.vercel.environments`, and sends the browser back to Vercel, which then builds with them. The user has an hour from when Photon set the project up. After that, the deploy stops, and they have to start a new one. Once they've given the values, Vercel has another hour to start building, or the deploy fails and the user can retry it.
-- **Run it yourself**: the New project page shows the fields that aren't secrets. Its instructions for the coding agent include the values typed into them, and leave the secrets, and any required value left empty, for the user to fill in. Generated variables aren't part of these instructions, so your guide should say how to fill them in.
+- **Run it yourself**: the New project page shows the fields that aren't secrets, and the user has to fill in the required ones before going on. Its instructions for the coding agent include the values typed into them, and leave the secrets for the user to fill in. Generated variables aren't part of these instructions, so your guide should say how to fill them in.
 
 On Railway and Vercel, Photon passes the values straight to the host and never stores them. A deploy takes at most 32 values, each up to 4,096 characters.
 
