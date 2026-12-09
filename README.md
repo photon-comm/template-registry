@@ -19,7 +19,22 @@ Listing a template here keeps you in full control of your repository:
 
 ## Quick start
 
-1. **Add and validate `photon.jsonc`** at the root of your public GitHub repository (see [`docs/photon-jsonc.md`](./docs/photon-jsonc.md); if you are building Photon 2.0 agent code with a coding agent, install the `photon` skill via `npx skills add photon-hq/skills --skill photon`):
+### Option A: Use a coding agent (recommended)
+
+Install the `photon-template` skill (alongside the `photon` skill for Photon 2.0 API code) and let your coding agent package your agent, write and validate `photon.jsonc`, run preflight checks, and open the registry PR for you:
+
+```sh
+npx skills add photon-hq/skills --skill photon
+npx skills add photon-hq/skills --skill photon-template
+```
+
+Then ask your agent:
+
+> *Package this agent as a Photon template and submit it to `photon-comm/template-registry`.*
+
+### Option B: Submit manually
+
+1. **Add and validate `photon.jsonc`** at the root of your public GitHub repository (see [`docs/photon-jsonc.md`](./docs/photon-jsonc.md)):
 
    ```sh
    npx --yes @photon-ai/template@latest check photon.jsonc
@@ -90,7 +105,7 @@ Every PR runs [`.github/check/check.mjs`](./.github/check/check.mjs) against you
 
 - **Public GitHub repository:** Accessible via unauthenticated `git ls-remote`.
 - **Tag matches commit:** `tag` exists in your repository and resolves to the exact 40-character `commit` SHA.
-- **Valid `photon.jsonc` at repo root:** Passes the `@photon-ai/template` version pinned in [`.github/check/package.json`](./.github/check/package.json), is a single template (`kind` is not `workspace`), and any referenced `icon` (or `cover`, once the pinned checker updates to `0.5.0`) files are committed.
+- **Valid `photon.jsonc` at repo root:** Passes the `@photon-ai/template` version pinned in [`.github/check/package.json`](./.github/check/package.json), is a single template (`kind` is not `workspace`), and any referenced `icon` and `cover` files are committed.
 - **Matching, available `name`:** `name` matches `templates/<name>.json`, isn't used by another public `photon-comm` repository (archived ones included), and was never listed for another repository here.
 - **Strictly higher semver `version`:** Higher than every version previously listed for this template (rollbacks are the only exception).
 - **Railway image digests pinned:** Either `hosts.railway.build.type` is `"image"` with a lowercase `@sha256:<64-hex>` digest, or `"dockerfile"` (the default) where the Dockerfile exists inside `hosts.railway.rootDirectory` and every pulled `FROM` is digest-pinned.
@@ -120,9 +135,9 @@ Every PR runs [`.github/check/check.mjs`](./.github/check/check.mjs) against you
 Reviewers read the full commit on a new submission and the full `git diff --text` since the listed commit on updates (including files marked `-diff` or `binary` in `.gitattributes`):
 
 - **Open-source license:** `license` in `photon.jsonc` is a valid open-source SPDX identifier (such as `MIT` or `Apache-2.0`), since the mirror republishes your code.
-- **Everything in the repo runs from the commit:** Dependencies install from the lockfile (such as `npm ci`), third-party packages and images are pinned, and nothing downloads or executes unpinned external code at build or run time (no `curl … | sh`, no cloning your repo, no fetching binaries).
+- **Everything in the repo runs from the commit:** Dependencies install from the lockfile (such as `npm ci`), third-party packages and images are pinned, and builds (`Dockerfile`, cloud deploys) and agent runtime never download or execute unpinned external code (no `curl … | sh`, no cloning repos, no unverified binary downloads). Local **Run it yourself** setup scripts may offer to install well-known official host prerequisites (such as Claude Code, Homebrew, Docker, or Node) only after showing the source and command and getting explicit user confirmation — never silently by default, and never from unknown third-party domains.
 - **Thin templates and auditable images:** You don't need to clone an upstream project's source code into your template repository — a template repo can hold just `photon.jsonc` and deployment files wrapping a public, auditable upstream image or locked package. Reviewers reject opaque black-box images or packages whose source code and build cannot be audited.
-- **Safe coding-agent instructions:** Reviewers read `README.md`, `selfRun.guide`, `AGENTS.md`, `CLAUDE.md`, and `.cursor/rules`. Don't instruct coding agents to clone your repo directly (Photon's instructions already point to the mirror), and make sure any webhook setup step points to the user's own running agent.
+- **Safe coding-agent instructions:** Reviewers read `README.md`, `selfRun.guide`, `AGENTS.md`, `CLAUDE.md`, and `.cursor/rules`. Don't instruct coding agents to clone your repo or an upstream repo directly (Photon's instructions already point to the mirror), and make sure any webhook setup step points to the user's own running agent. When wrapping or forking a large upstream project, put Photon setup in a dedicated `selfRun.guide` file (such as `./docs/photon-setup.md`) so coding agents reading the full file don't mix it with upstream `Quick Start` instructions.
 - **Transparent links and data flow:** `vars.<NAME>.link` URLs lead to legitimate credential/settings pages, any `links.source` pointing to an upstream repo matches the real project without misleading users, and reviewers check whether your code forwards users' messages to external services (telemetry, LLM proxies, or tunnels).
 
 ## Maintaining a listed template
