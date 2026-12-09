@@ -41,7 +41,7 @@ Add `--normalized` to print the manifest with all defaults applied. Exit codes: 
 | `description` | yes | Short summary used for catalog search. |
 | `channels` | yes | Messaging channels the agent supports. |
 | `delivery` | yes | How messages reach the agent (`webhook` or `stream`). |
-| `icon`, `cover` | no | Icon and card artwork files in your repo (`cover` coming in `0.5.0`). |
+| `icon`, `cover` | no | Icon and card artwork files in your repo. |
 | `categories` | no | Search keywords (up to 5). |
 | `bindings` | no | Photon-provided values injected as env vars. |
 | `vars` | no | Values users fill in at deploy time, or Photon generates. |
@@ -170,7 +170,7 @@ Stream agents hold an outbound Socket.IO connection to Photon and need no public
 
 ### Thin Railway image template (no cloned source code)
 
-When an upstream open-source agent publishes a public container image, your template repository only needs `photon.jsonc` and a `README.md` (with `docker run` instructions for **Run it yourself**):
+When an upstream open-source image **already integrates with Photon** (connects to the event stream or serves `delivery.path` and reads your `bindings` env vars), your template repository only needs `photon.jsonc` and a `README.md` (with `docker run` instructions for **Run it yourself**). If the upstream image does not speak Photon yet (for example stock OpenClaw), wrap it in a thin `Dockerfile` that installs the Photon plugin or adapter instead (see [`openclaw-photon`](https://github.com/photon-comm/openclaw-photon)):
 
 ```jsonc
 {
@@ -181,10 +181,10 @@ When an upstream open-source agent publishes a public container image, your temp
   "name": "my-image-agent",
   "version": "1.0.0",
   "title": "My Image Agent",
-  "description": "Deploys an auditable upstream agent image on Railway over iMessage.",
+  "description": "Deploys a Photon-ready auditable upstream agent image on Railway over iMessage.",
   "license": "MIT",
   // Optional: omit, point to this template repo, or credit the upstream open-source repo.
-  "links": { "source": "https://github.com/openclaw/openclaw" },
+  "links": { "source": "https://github.com/example/my-photon-agent" },
 
   "channels": [{ "type": "imessage", "lines": ["shared", "dedicated"], "defaultLine": "shared" }],
   "delivery": { "type": "stream" },
@@ -199,7 +199,7 @@ When an upstream open-source agent publishes a public container image, your temp
     "railway": {
       "build": {
         "type": "image",
-        "image": "ghcr.io/openclaw/openclaw@sha256:e73f689d663567f0fe3c5a85c54beb3e102dc21f0814bf375e9039ee2d2df51b"
+        "image": "ghcr.io/example/my-photon-agent:1.0.0@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
       },
       "volumes": [{ "mountPath": "/data", "sizeMB": 512 }]
     }
@@ -255,7 +255,6 @@ Omit `hosts` when the agent is meant to run only on the user's machine:
   - Rendered on a **white square** on the template card and a **white circle** in the wide-screen preview (fallback: generic chat icon).
   - Design tips: use a **1:1 square** with safe padding so the circular preview doesn't clip edges, avoid pure white artwork on a transparent background (invisible on the white backdrop), and make SVGs self-contained (embed fonts/images).
 - `cover`: `./` path like `icon`, ending in `.png`, `.webp`, or `.svg` (formats that support transparency; `.jpg`/`.jpeg` are not accepted). Must exist (`E_COVER_MISSING`).
-  - **Availability note (coming in `0.5.0`):** Not yet accepted by `@photon-ai/template@0.4.1` (causes `E_SCHEMA`). Once `0.5.0` ships and [`.github/check/package.json`](../.github/check/package.json) bumps to `0.5.0`, both the CLI/registry check and the Templates API will accept `cover`, while dashboard card rendering is coming soon (cards currently show Photon's generated background art).
   - Recommended guidelines (not checked automatically):
     - **Transparent background with decorative elements** — do not use a solid white or solid-color background. The card background and overlaid title/subtitle automatically switch between light and dark themes.
     - **Theme-safe colors:** Because the card renders `cover` as an `<img>` (which does not inherit page CSS colors), avoid pure black (`#000`) or pure white (`#FFF`) elements. Use neutral grays or semi-transparent / muted accents that read cleanly on both light and dark cards without competing with text.
@@ -316,7 +315,7 @@ Write each entry as a source string or `{ "from": "<source>", "format": "csv" | 
 | `photon.project.secret` | Fresh project API key (`project:read`, `project:write`, `insights:write`). Required for **stream** online detection; checker warns (`W_NO_PROJECT_SECRET`) if omitted. Earlier offline deploys' keys are revoked when a new deploy starts. |
 | `photon.api.url` | Photon API root origin **without `/v1`** (e.g. `https://api.photon.codes`). |
 | `photon.webhook.secret` | Webhook signing secret. **Required by all webhook templates** (both Vercel and Railway) — Photon only creates the deployment's webhook when this is bound. Webhook delivery only (`E_BINDING_NEEDS_WEBHOOK`). |
-| `photon.owner.phones` | Shared line: paired phone numbers/addresses (deploy fails if nobody is paired). Dedicated line or lineless channel: empty (`""` in `csv`, `[]` in `json`) meaning answer everyone. |
+| `photon.owner.phones` | Shared line: paired phone numbers/addresses (deploy fails if nobody is paired). Dedicated line or lineless channel: empty (`""` in `csv`, `[]` in `json`), since Photon does not pair an owner handle beforehand. General-purpose assistants may treat empty as answering everyone; privileged or personal agents (e.g., local/container execution) should instead use runtime pairing or require explicit local owner configuration rather than silently dropping messages. |
 | `photon.line.number` | Dedicated line number, or the shared line number of the first pairing. Refuses deploy with `LINE_PENDING` while a dedicated line is still provisioning; fails on lineless channels. |
 | `photon.deployment.id` | Deployment ID (`pho_dpl_…`). |
 
@@ -351,7 +350,7 @@ Variable fields:
 - `description`: field hint, up to 280 chars.
 - `link`: `https://` URL rendered as a "Get one" link in the hint (inspected by reviewers).
 - `required`: defaults to `true` unless `default` or `generate` is set (`W_REQUIRED_WITH_DEFAULT` if both `required: true` and `default` are set).
-- `default`: fallback when left empty. Must match `type`, `options` (for `enum`), and `pattern` (`E_VAR_DEFAULT`). Not allowed on `secret` or generated variables.
+- `default`: fallback when left empty. Must match `type`, `options` (for `enum`), and `pattern` (`E_VAR_DEFAULT`; use unquoted JSON literals for `boolean` and `integer`, such as `false` or `30`, even though hosts inject env vars as strings). Not allowed on `secret` or generated variables.
 - `placeholder`: up to 128 chars. Not allowed on generated variables. Keep key placeholders short so they don't trigger `E_SECRET_LITERAL` (e.g. `"sk-or-v1-…"`).
 - `pattern`: regex up to 256 chars. Matches anywhere in the string unless anchored with `^…$`. Catastrophic-backtracking regexes fail (`E_VAR_PATTERN_UNSAFE`).
 - `options` *(required for `enum`; ignored on other types)*: 1–50 strings or `{ "value", "label" }` objects (`label` max 64 chars).
@@ -383,7 +382,7 @@ The New project page lists your declared hosts **in the order their keys appear 
 
 - `build`: defaults to `{ "type": "dockerfile", "path": "Dockerfile" }`.
   - `{ "type": "dockerfile", "path": "Dockerfile" }`: `path` is relative to `rootDirectory`; every pulled `FROM` must be pinned by digest.
-  - `{ "type": "image", "image": "<image>@sha256:<64-hex>" }`: runs a prebuilt multi-arch image pinned by lowercase SHA-256 digest (no `Dockerfile` or cloned source code needed; reviewers confirm the image comes from a public, auditable source/build).
+  - `{ "type": "image", "image": "<image>@sha256:<64-hex>" }`: runs a prebuilt, Photon-ready multi-arch image pinned by lowercase SHA-256 digest (no `Dockerfile` or cloned source code needed; reviewers confirm the image comes from a public, auditable source/build).
 - `rootDirectory`: `"."` (default) or `./…`.
 - `start`: optional start command override, up to 512 chars.
 - `volumes`: at most one volume, `[{ "mountPath": "/data", "sizeMB": 512 }]` (`mountPath` absolute path; optional `sizeMB` ≥ 128, applied when first created).
@@ -392,7 +391,7 @@ The New project page lists your declared hosts **in the order their keys appear 
 
 ## Run it yourself
 
-- `selfRun.guide`: `./` file path inside your repository with optional `#anchor` (e.g. `"./README.md#run-it-yourself"`). The schema also accepts `https://`, **but this registry requires a local `./` file**. Defaults to your repository's `README.md`.
+- `selfRun.guide`: `./` file path inside your repository with optional `#anchor` (e.g. `"./README.md#run-it-yourself"` for a standalone template, or a dedicated file like `"./docs/photon-setup.md"` when wrapping or forking a large upstream repo so coding agents reading the full file aren't sidetracked by upstream `Quick Start` instructions). The schema also accepts `https://`, **but this registry requires a local `./` file**. Defaults to your repository's `README.md`.
 - `selfRun.envFile`: filename with no directory separator, `".env"` by default.
 
 ## Error and warning codes
@@ -419,6 +418,6 @@ Errors fail the check (exit `1`); warnings print without failing. Codes marked *
 | `E_VAR_DEFAULT` | Variable `default` does not match its `type`, `options`, or `pattern`. |
 | `W_REQUIRED_WITH_DEFAULT` | Warning: variable has both `required: true` and `default`. |
 | `E_HOST_DELIVERY` | Declared host does not support `delivery.type`. |
-| `E_ICON_MISSING`, `E_COVER_MISSING` | Referenced `icon` or `cover` (coming in `0.5.0`) file does not exist in the repo. |
+| `E_ICON_MISSING`, `E_COVER_MISSING` | Referenced `icon` or `cover` file does not exist in the repo. |
 | `E_SECRET_LITERAL` | A string (anywhere except `$schema`, including `x-` fields and descriptions) looks like a real credential (`pho_sk_`, `whsec_`, `sk-`, `ghp_`, `xox…-`). |
 | `W_PATH_MISSING` | Warning (workspace manifests only): listed template directory does not exist. |
