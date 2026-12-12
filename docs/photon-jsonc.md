@@ -22,6 +22,7 @@ Add `--normalized` to print the manifest with all defaults applied. Exit codes: 
 - [Name, title, and artwork](#name-title-and-artwork)
 - [Template metadata](#template-metadata)
 - [Channels](#channels)
+- [Starter message](#starter-message)
 - [Delivery](#delivery)
 - [Bindings](#bindings)
 - [Variables](#variables)
@@ -42,6 +43,7 @@ Add `--normalized` to print the manifest with all defaults applied. Exit codes: 
 | `channels` | yes | Messaging channels the agent supports. |
 | `delivery` | yes | How messages reach the agent (`webhook` or `stream`). |
 | `icon`, `cover` | no | Icon and card artwork files in your repo. |
+| `starterMessage` | no | Message the person starts the conversation with, typed in for them during setup (`0.6.0+`; wait until the registry's pinned checker is `0.6.0` or later). |
 | `categories` | no | Search keywords (up to 5). |
 | `bindings` | no | Photon-provided values injected as env vars. |
 | `vars` | no | Values users fill in at deploy time, or Photon generates. |
@@ -278,6 +280,12 @@ Omit `hosts` when the agent is meant to run only on the user's machine:
   - `defaultLine`: `"shared"` (default) or `"dedicated"`. Must be in `lines` (`E_DEFAULT_LINE`). When both are listed, a project that already has a dedicated line starts on `dedicated`, and non-owner/non-admin members start on `shared`.
   - Note: `whatsapp_personal` is not enabled for every project yet.
 - **`whatsapp_business`**, **`telegram`**, **`sms`**, and **`email`** take no extra fields. The New project page sets them up before deploy (connects a bot/account/domain or buys an SMS number).
+
+## Starter message
+
+- `starterMessage`: 1–160 characters, not only whitespace, one message for every channel. During setup on `imessage`, `whatsapp_personal`, and `sms`, the code to scan and the **Send message** button open the person's messaging app with this message typed in, ready to edit and send as their first text to your agent; without it, the dashboard types in `Hi`. Other channels type nothing in. Setup waits for your agent's reply, so pick a message it answers well.
+  - **Availability note (`0.6.0+`):** Accepted by `@photon-ai/template@0.6.0`; older checkers, including the one [`.github/check/package.json`](../.github/check/package.json) pins today, reject it with `E_SCHEMA`. Don't set `starterMessage` until the registry bumps its pinned checker to `0.6.0` or later (the dashboard also still types in `Hi` until it reads this field).
+  - Keep it short: a longer message makes a denser code to scan.
 
 ## Delivery
 
