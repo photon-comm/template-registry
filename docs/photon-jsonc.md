@@ -312,7 +312,7 @@ Write each entry as a source string or `{ "from": "<source>", "format": "csv" | 
 | Source | Value Photon writes |
 | --- | --- |
 | `photon.project.id` | Project ID (`pho_prj_…`). |
-| `photon.project.secret` | Fresh project API key (`project:read`, `project:write`, `insights:write`). Required for **stream** online detection; checker warns (`W_NO_PROJECT_SECRET`) if omitted. Earlier offline deploys' keys are revoked when a new deploy starts. |
+| `photon.project.secret` | Fresh project API key (`project:read`, `project:write`, `insights:write`, and `models:use` for Photon AI Gateway). Required for **stream** online detection; checker warns (`W_NO_PROJECT_SECRET`) if omitted. Earlier offline deploys' keys are revoked when a new deploy starts. |
 | `photon.api.url` | Photon API root origin **without `/v1`** (e.g. `https://api.photon.codes`). |
 | `photon.webhook.secret` | Webhook signing secret. **Required by all webhook templates** (both Vercel and Railway) — Photon only creates the deployment's webhook when this is bound. Webhook delivery only (`E_BINDING_NEEDS_WEBHOOK`). |
 | `photon.owner.phones` | Shared line: paired phone numbers/addresses (deploy fails if nobody is paired). Dedicated line or lineless channel: empty (`""` in `csv`, `[]` in `json`), since Photon does not pair an owner handle beforehand. General-purpose assistants may treat empty as answering everyone; privileged or personal agents (e.g., local/container execution) should instead use runtime pairing or require explicit local owner configuration rather than silently dropping messages. |
@@ -354,7 +354,7 @@ Variable fields:
 - `placeholder`: up to 128 chars. Not allowed on generated variables. Keep key placeholders short so they don't trigger `E_SECRET_LITERAL` (e.g. `"sk-or-v1-…"`).
 - `pattern`: regex up to 256 chars. Matches anywhere in the string unless anchored with `^…$`. Catastrophic-backtracking regexes fail (`E_VAR_PATTERN_UNSAFE`).
 - `options` *(required for `enum`; ignored on other types)*: 1–50 strings or `{ "value", "label" }` objects (`label` max 64 chars).
-- `advanced`: `true` places the field in a collapsible **Advanced** section (opens automatically if no shown field is required).
+- `advanced`: `true` places the field in a collapsible **Advanced** section (collapsed by default).
 - `generate`: `{ "type": "random", "bytes": 32, "encoding": "hex" }` (`bytes` 16–64, default `32`; `encoding` `"hex"` or `"base64url"`). Must set `"type": "secret"` with no `default` or `placeholder`. Hidden from the user; freshly generated per deploy.
 
 Where values are collected:
@@ -362,6 +362,13 @@ Where values are collected:
 - **Railway:** Collected on the New project page before deploy starts, validated, and written straight to the Railway service (never stored by Photon).
 - **Vercel:** Bindings, defaults, and generated secrets are written once Vercel creates the project. If there are user-filled variables, the user enters them on the New project page before Vercel builds (never stored by Photon). All `secret` variables (including generated ones) are written as **sensitive** variables on Vercel; others are **encrypted**.
 - **Run it yourself:** The page collects required non-secret fields and puts them in the coding-agent instructions, leaving secrets for the user to add locally. **Generated variables are not included** in those instructions — document how to generate them in your setup guide (e.g. `openssl rand -hex 32`).
+
+### Default model access (Photon AI Gateway)
+
+Templates call **Photon AI Gateway** (`<PHOTON_API_URL>/v1/projects/<PHOTON_PROJECT_ID>/ai/v1`, e.g. `https://api.photon.codes/v1/projects/{projectId}/ai/v1` in production or `https://api.staging.photon.codes/v1/projects/{projectId}/ai/v1` on staging) by default using `photon.project.secret`, so users can deploy without pasting an external API key:
+
+- Declare a `MODEL` variable of `"type": "enum"` with `"default": "photon/interaction"` and the six catalog options (`photon/interaction`, `anthropic/claude-sonnet-5.5`, `openai/gpt-6.1-terra`, `google/gemini-3.8-flash`, `anthropic/claude-haiku-5.5`, `deepseek/deepseek-v4.1-flash-1017`). Pass the active conversation/chat ID as `session_id`.
+- Keep any external provider key (such as `OPENROUTER_API_KEY`) optional (`"required": false`) under `"advanced": true`. When filled, the template calls that provider directly instead of Photon AI Gateway (where `photon/interaction` is unavailable, so fall back to a provider model when `MODEL` is `photon/interaction`).
 
 ## Hosts
 
