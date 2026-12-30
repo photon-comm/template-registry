@@ -1,4 +1,5 @@
 {
+  "disabledChannels": ["sms"],
   "icons": {
     "agno-agent": "icons/agno-agent.svg",
     "browser-use": "icons/browser-use.svg",
