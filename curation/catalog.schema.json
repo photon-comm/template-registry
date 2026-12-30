@@ -7,6 +7,14 @@
     "name": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
   },
   "properties": {
+    "disabledChannels": {
+      "description": "Channels no template offers for now, whatever its photon.jsonc says.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["email", "imessage", "sms", "telegram", "whatsapp_business", "whatsapp_personal"]
+      }
+    },
     "icons": {
       "type": "object",
       "propertyNames": { "$ref": "#/$defs/name" },
